@@ -70,3 +70,11 @@ test('stale ICE and answers are ignored per negotiation', () => {
   assert.match(app, /iceQueue:\s*\[\]/);
   assert.match(app, /flushIce/);
 });
+
+test('Parent explicitly announces readiness only after local pairing state is installed', () => {
+  assert.match(app, /async function announceParentReady/);
+  assert.match(app, /emitAck\('parent:ready', \{ parentId: state\.parent\.parentId \}\)/);
+  assert.match(server, /socket\.on\('parent:ready'/);
+  const pairBlock = server.slice(server.indexOf("socket.on('parent:pair'"), server.indexOf("socket.on('parent:resume'"));
+  assert.doesNotMatch(pairBlock, /emit\('parent:ready'/);
+});

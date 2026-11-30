@@ -1,11 +1,13 @@
 {
   "name": "babymoon",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "private": true,
   "description": "BabyMoon private peer-to-peer baby monitor",
   "type": "commonjs",
   "main": "server.js",
-  "engines": { "node": ">=20 <23" },
+  "engines": {
+    "node": ">=20 <23"
+  },
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",

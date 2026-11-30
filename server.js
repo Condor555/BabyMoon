@@ -231,7 +231,7 @@ function attachParentSocket(socket, session, parent) {
   socket.join(roomName(session.id));
 }
 
-app.get('/api/health', (_req, res) => res.json({ ok: true, app: 'BabyMoon', version: '1.2.1' }));
+app.get('/api/health', (_req, res) => res.json({ ok: true, app: 'BabyMoon', version: '1.2.2' }));
 app.get('/api/config', (_req, res) => res.json({ iceServers: getIceServers(), maxParents: MAX_PARENTS, reconnectSeconds: 30 }));
 app.get('/vendor/jsqr.js', (_req, res) => res.sendFile(require.resolve('jsqr')));
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: production ? '1h' : 0, etag: true }));
@@ -309,7 +309,6 @@ io.on('connection', (socket) => {
     session.parents.set(parentId, parent);
     attachParentSocket(socket, session, parent);
     callback(ack, { ok: true, sessionId: session.id, parentId, parentToken, iceServers: getIceServers(), summary: sessionSummary(session) });
-    if (session.baby.socketId) io.to(session.baby.socketId).emit('parent:ready', { parentId, reason: 'paired' });
     emitPresence(session);
   });
 
@@ -323,10 +322,18 @@ io.on('connection', (socket) => {
     }
     attachParentSocket(socket, session, parent);
     callback(ack, { ok: true, iceServers: getIceServers(), summary: sessionSummary(session) });
-    if (session.baby.socketId) io.to(session.baby.socketId).emit('parent:ready', { parentId: parent.id, reason: 'resumed' });
     emitPresence(session);
   });
 
+  socket.on('parent:ready', ({ parentId } = {}, ack) => {
+    const session = authenticatedSession(socket);
+    const parent = authenticatedParent(socket, session);
+    if (!parent || parent.id !== parentId || !session.baby.socketId) {
+      return callback(ack, { ok: false, error: 'Parent non autorizzato o Baby offline' });
+    }
+    io.to(session.baby.socketId).emit('parent:ready', { parentId: parent.id, reason: 'client-ready' });
+    callback(ack, { ok: true });
+  });
   socket.on('parent:leave', (_payload, ack) => {
     const session = authenticatedSession(socket);
     const parent = authenticatedParent(socket, session);
@@ -460,7 +467,7 @@ io.on('connection', (socket) => {
 });
 
 if (require.main === module) {
-  server.listen(PORT, () => console.log(`BabyMoon v1.2.1 listening on http://localhost:${PORT}`));
+  server.listen(PORT, () => console.log(`BabyMoon v1.2.2 listening on http://localhost:${PORT}`));
 }
 
 module.exports = { app, server, io, sessions, constants: { MAX_PARENTS, RECONNECT_TTL_MS, INVITE_TTL_MS } };

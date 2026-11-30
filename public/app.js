@@ -345,6 +345,15 @@
     }
   }
 
+  async function announceParentReady() {
+    if (state.mode !== 'parent' || !state.parent.parentId || !state.socket?.connected) return;
+    try {
+      await emitAck('parent:ready', { parentId: state.parent.parentId });
+    } catch (error) {
+      setStatus(els.parentLiveBadge, 'Baby non disponibile', 'red');
+      beginReconnectWindow(Date.now() + 30_000, error.message || 'Baby non disponibile');
+    }
+  }
   function enterParentMonitor() {
     showView(els.parentMonitorView);
     els.reconnectOverlay.classList.add('hidden');
@@ -352,6 +361,7 @@
     els.videoPlaceholder.classList.remove('hidden');
     els.streamStatus.textContent = 'Attendo video e audio';
     startNightMonitor();
+    queueMicrotask(() => announceParentReady());
   }
 
   function remoteSdpDirectionIndices(sdp, kind, direction) {
@@ -363,6 +373,7 @@
 
   async function handleParentOffer({ parentId, negotiationId, description }) {
     if (state.mode !== 'parent' || parentId !== state.parent.parentId) return;
+    if (!negotiationId || description?.type !== 'offer') return;
     closeParentPeer('Nuova offerta');
     const pc = new RTCPeerConnection({ iceServers: state.iceServers, iceCandidatePoolSize: 4 });
     state.parent.pc = pc;
